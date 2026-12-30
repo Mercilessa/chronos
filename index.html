@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chronos time converter</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@600&display=swap">
+<style>
+/* layout: title, two realm cards, difference plate */
+:root{color-scheme:dark;--bg:#0b0e11;--panel:#151a1f;--steel:#2b333b;--text:#e8edf0;--muted:#9aa7b1;--teal:#4fd6c9;--gold:#e4c067}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#1b252b,var(--bg) 65%) var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:980px;margin:auto;padding-block:36px}
+h1{font:800 clamp(40px,9vw,72px)/1 Cinzel,serif;letter-spacing:.12em;text-align:center;margin:0;background:linear-gradient(100deg,#8a7433,#f7e3a1 30%,#9fece4 55%,#3b9c94 75%,#e4c067);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{text-align:center;color:var(--muted);letter-spacing:.35em;font-size:12px;margin:8px 0 30px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.card,.plate{min-width:0;border:1px solid var(--steel);border-radius:14px;padding:22px;background:linear-gradient(155deg,#232b32,var(--panel) 40%,#101418);box-shadow:inset 0 1px 0 #ffffff1c,0 18px 40px #0008}
+.card{--accent:var(--teal)} .card+.card{--accent:var(--gold)}
+h2{font:600 15px Cinzel,serif;letter-spacing:.16em;color:var(--accent);margin:0 0 12px}
+input,select{width:100%;margin-bottom:10px;padding:12px 14px;border-radius:9px;border:1px solid var(--steel);background:#0d1114;color:var(--text);font:inherit}
+input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.time{font:600 clamp(32px,8vw,50px)/1.2 'JetBrains Mono',monospace;color:var(--accent);margin-top:10px;font-variant-numeric:tabular-nums}
+.date,.off{color:var(--muted)} .note{color:var(--gold);font-size:13px;margin:10px 0 0}
+.plate{margin-top:20px;text-align:center}
+#diff{font:600 clamp(32px,8vw,54px)/1.2 'JetBrains Mono',monospace;color:var(--gold)}
+</style>
+</head>
+<body>
+<main>
+<h1>CHRONOS</h1>
+<p class="sub">OMNI-TEMPORAL NEXUS</p>
+<div class="grid" id="grid"></div>
+<div class="plate" aria-live="polite"><div class="off">Time difference</div><div id="diff"></div><div id="words"></div></div>
+</main>
+<script>
+const COUNTRIES=[["Afghanistan","Asia/Kabul","AF"],["Albania","Europe/Tirane","AL"],["Algeria","Africa/Algiers","DZ"],["American Samoa","Pacific/Pago_Pago","AS"],["Andorra","Europe/Andorra","AD"],["Angola","Africa/Luanda","AO"],["Anguilla","America/Anguilla","AI"],["Antarctica","Antarctica/Casey","AQ"],["Antarctica","Antarctica/Davis","AQ"],["Antarctica","Antarctica/DumontDUrville","AQ"],["Antarctica","Antarctica/Mawson","AQ"],["Antarctica","Antarctica/McMurdo","AQ"],["Antarctica","Antarctica/Palmer","AQ"],["Antarctica","Antarctica/Rothera","AQ"],["Antarctica","Antarctica/Syowa","AQ"],["Antarctica","Antarctica/Troll","AQ"],["Antarctica","Antarctica/Vostok","AQ"],["Antigua & Barbuda","America/Antigua","AG"],["Argentina","America/Argentina/Buenos_Aires","AR"],["Argentina","America/Argentina/Catamarca","AR"],["Argentina","America/Argentina/Cordoba","AR"],["Argentina","America/Argentina/Jujuy","AR"],["Argentina","America/Argentina/La_Rioja","AR"],["Argentina","America/Argentina/Mendoza","AR"],["Argentina","America/Argentina/Rio_Gallegos","AR"],["Argentina","America/Argentina/Salta","AR"],["Argentina","America/Argentina/San_Juan","AR"],["Argentina","America/Argentina/San_Luis","AR"],["Argentina","America/Argentina/Tucuman","AR"],["Argentina","America/Argentina/Ushuaia","AR"],["Armenia","Asia/Yerevan","AM"],["Aruba","America/Aruba","AW"],["Australia","Antarctica/Macquarie","AU"],["Australia","Australia/Adelaide","AU"],["Australia","Australia/Brisbane","AU"],["Australia","Australia/Broken_Hill","AU"],["Australia","Australia/Darwin","AU"],["Australia","Australia/Eucla","AU"],["Australia","Australia/Hobart","AU"],["Australia","Australia/Lindeman","AU"],["Australia","Australia/Lord_Howe","AU"],["Australia","Australia/Melbourne","AU"],["Australia","Australia/Perth","AU"],["Australia","Australia/Sydney","AU"],["Austria","Europe/Vienna","AT"],["Azerbaijan","Asia/Baku","AZ"],["Bahamas","America/Nassau","BS"],["Bahrain","Asia/Bahrain","BH"],["Bangladesh","Asia/Dhaka","BD"],["Barbados","America/Barbados","BB"],["Belarus","Europe/Minsk","BY"],["Belgium","Europe/Brussels","BE"],["Belize","America/Belize","BZ"],["Benin","Africa/Porto-Novo","BJ"],["Bermuda","Atlantic/Bermuda","BM"],["Bhutan","Asia/Thimphu","BT"],["Bolivia","America/La_Paz","BO"],["Bosnia & Herzegovina","Europe/Sarajevo","BA"],["Botswana","Africa/Gaborone","BW"],["Brazil","America/Araguaina","BR"],["Brazil","America/Bahia","BR"],["Brazil","America/Belem","BR"],["Brazil","America/Boa_Vista","BR"],["Brazil","America/Campo_Grande","BR"],["Brazil","America/Cuiaba","BR"],["Brazil","America/Eirunepe","BR"],["Brazil","America/Fortaleza","BR"],["Brazil","America/Maceio","BR"],["Brazil","America/Manaus","BR"],["Brazil","America/Noronha","BR"],["Brazil","America/Porto_Velho","BR"],["Brazil","America/Recife","BR"],["Brazil","America/Rio_Branco","BR"],["Brazil","America/Santarem","BR"],["Brazil","America/Sao_Paulo","BR"],["British Indian Ocean Territory","Indian/Chagos","IO"],["Brunei","Asia/Brunei","BN"],["Bulgaria","Europe/Sofia","BG"],["Burkina Faso","Africa/Ouagadougou","BF"],["Burundi","Africa/Bujumbura","BI"],["Cambodia","Asia/Phnom_Penh","KH"],["Cameroon","Africa/Douala","CM"],["Canada","America/Atikokan","CA"],["Canada","America/Blanc-Sablon","CA"],["Canada","America/Cambridge_Bay","CA"],["Canada","America/Creston","CA"],["Canada","America/Dawson","CA"],["Canada","America/Dawson_Creek","CA"],["Canada","America/Edmonton","CA"],["Canada","America/Fort_Nelson","CA"],["Canada","America/Glace_Bay","CA"],["Canada","America/Goose_Bay","CA"],["Canada","America/Halifax","CA"],["Canada","America/Inuvik","CA"],["Canada","America/Iqaluit","CA"],["Canada","America/Moncton","CA"],["Canada","America/Rankin_Inlet","CA"],["Canada","America/Regina","CA"],["Canada","America/Resolute","CA"],["Canada","America/St_Johns","CA"],["Canada","America/Swift_Current","CA"],["Canada","America/Toronto","CA"],["Canada","America/Vancouver","CA"],["Canada","America/Whitehorse","CA"],["Canada","America/Winnipeg","CA"],["Cape Verde","Atlantic/Cape_Verde","CV"],["Caribbean NL","America/Kralendijk","BQ"],["Cayman Islands","America/Cayman","KY"],["Central African Rep.","Africa/Bangui","CF"],["Chad","Africa/Ndjamena","TD"],["Chile","America/Coyhaique","CL"],["Chile","America/Punta_Arenas","CL"],["Chile","America/Santiago","CL"],["Chile","Pacific/Easter","CL"],["China","Asia/Shanghai","CN"],["China","Asia/Urumqi","CN"],["Christmas Island","Indian/Christmas","CX"],["Cocos (Keeling) Islands","Indian/Cocos","CC"],["Colombia","America/Bogota","CO"],["Comoros","Indian/Comoro","KM"],["Congo (Republic)","Africa/Brazzaville","CG"],["Cook Islands","Pacific/Rarotonga","CK"],["Costa Rica","America/Costa_Rica","CR"],["Croatia","Europe/Zagreb","HR"],["Cuba","America/Havana","CU"],["Curaçao","America/Curacao","CW"],["Cyprus","Asia/Famagusta","CY"],["Cyprus","Asia/Nicosia","CY"],["Czech Republic","Europe/Prague","CZ"],["Côte d'Ivoire","Africa/Abidjan","CI"],["DR Congo","Africa/Kinshasa","CD"],["DR Congo","Africa/Lubumbashi","CD"],["Denmark","Europe/Copenhagen","DK"],["Djibouti","Africa/Djibouti","DJ"],["Dominica","America/Dominica","DM"],["Dominican Republic","America/Santo_Domingo","DO"],["East Timor","Asia/Dili","TL"],["Ecuador","America/Guayaquil","EC"],["Ecuador","Pacific/Galapagos","EC"],["Egypt","Africa/Cairo","EG"],["El Salvador","America/El_Salvador","SV"],["Equatorial Guinea","Africa/Malabo","GQ"],["Eritrea","Africa/Asmara","ER"],["Estonia","Europe/Tallinn","EE"],["Eswatini","Africa/Mbabane","SZ"],["Ethiopia","Africa/Addis_Ababa","ET"],["Falkland Islands","Atlantic/Stanley","FK"],["Faroe Islands","Atlantic/Faroe","FO"],["Fiji","Pacific/Fiji","FJ"],["Finland","Europe/Helsinki","FI"],["France","Europe/Paris","FR"],["French Guiana","America/Cayenne","GF"],["French Polynesia","Pacific/Gambier","PF"],["French Polynesia","Pacific/Marquesas","PF"],["French Polynesia","Pacific/Tahiti","PF"],["French S. Terr.","Indian/Kerguelen","TF"],["Gabon","Africa/Libreville","GA"],["Gambia","Africa/Banjul","GM"],["Georgia","Asia/Tbilisi","GE"],["Germany","Europe/Berlin","DE"],["Germany","Europe/Busingen","DE"],["Ghana","Africa/Accra","GH"],["Gibraltar","Europe/Gibraltar","GI"],["Greece","Europe/Athens","GR"],["Greenland","America/Danmarkshavn","GL"],["Greenland","America/Nuuk","GL"],["Greenland","America/Scoresbysund","GL"],["Greenland","America/Thule","GL"],["Grenada","America/Grenada","GD"],["Guadeloupe","America/Guadeloupe","GP"],["Guam","Pacific/Guam","GU"],["Guatemala","America/Guatemala","GT"],["Guernsey","Europe/Guernsey","GG"],["Guinea","Africa/Conakry","GN"],["Guinea-Bissau","Africa/Bissau","GW"],["Guyana","America/Guyana","GY"],["Haiti","America/Port-au-Prince","HT"],["Honduras","America/Tegucigalpa","HN"],["Hong Kong","Asia/Hong_Kong","HK"],["Hungary","Europe/Budapest","HU"],["Iceland","Atlantic/Reykjavik","IS"],["India","Asia/Kolkata","IN"],["Indonesia","Asia/Jakarta","ID"],["Indonesia","Asia/Jayapura","ID"],["Indonesia","Asia/Makassar","ID"],["Indonesia","Asia/Pontianak","ID"],["Iran","Asia/Tehran","IR"],["Iraq","Asia/Baghdad","IQ"],["Ireland","Europe/Dublin","IE"],["Isle of Man","Europe/Isle_of_Man","IM"],["Israel","Asia/Jerusalem","IL"],["Italy","Europe/Rome","IT"],["Jamaica","America/Jamaica","JM"],["Japan","Asia/Tokyo","JP"],["Jersey","Europe/Jersey","JE"],["Jordan","Asia/Amman","JO"],["Kazakhstan","Asia/Almaty","KZ"],["Kazakhstan","Asia/Aqtau","KZ"],["Kazakhstan","Asia/Aqtobe","KZ"],["Kazakhstan","Asia/Atyrau","KZ"],["Kazakhstan","Asia/Oral","KZ"],["Kazakhstan","Asia/Qostanay","KZ"],["Kazakhstan","Asia/Qyzylorda","KZ"],["Kenya","Africa/Nairobi","KE"],["Kiribati","Pacific/Kanton","KI"],["Kiribati","Pacific/Kiritimati","KI"],["Kiribati","Pacific/Tarawa","KI"],["Kosovo","Europe/Belgrade","XK"],["Kuwait","Asia/Kuwait","KW"],["Kyrgyzstan","Asia/Bishkek","KG"],["Laos","Asia/Vientiane","LA"],["Latvia","Europe/Riga","LV"],["Lebanon","Asia/Beirut","LB"],["Lesotho","Africa/Maseru","LS"],["Liberia","Africa/Monrovia","LR"],["Libya","Africa/Tripoli","LY"],["Liechtenstein","Europe/Vaduz","LI"],["Lithuania","Europe/Vilnius","LT"],["Luxembourg","Europe/Luxembourg","LU"],["Macau","Asia/Macau","MO"],["Madagascar","Indian/Antananarivo","MG"],["Malawi","Africa/Blantyre","MW"],["Malaysia","Asia/Kuala_Lumpur","MY"],["Malaysia","Asia/Kuching","MY"],["Maldives","Indian/Maldives","MV"],["Mali","Africa/Bamako","ML"],["Malta","Europe/Malta","MT"],["Marshall Islands","Pacific/Kwajalein","MH"],["Marshall Islands","Pacific/Majuro","MH"],["Martinique","America/Martinique","MQ"],["Mauritania","Africa/Nouakchott","MR"],["Mauritius","Indian/Mauritius","MU"],["Mayotte","Indian/Mayotte","YT"],["Mexico","America/Bahia_Banderas","MX"],["Mexico","America/Cancun","MX"],["Mexico","America/Chihuahua","MX"],["Mexico","America/Ciudad_Juarez","MX"],["Mexico","America/Hermosillo","MX"],["Mexico","America/Matamoros","MX"],["Mexico","America/Mazatlan","MX"],["Mexico","America/Merida","MX"],["Mexico","America/Mexico_City","MX"],["Mexico","America/Monterrey","MX"],["Mexico","America/Ojinaga","MX"],["Mexico","America/Tijuana","MX"],["Micronesia","Pacific/Chuuk","FM"],["Micronesia","Pacific/Kosrae","FM"],["Micronesia","Pacific/Pohnpei","FM"],["Moldova","Europe/Chisinau","MD"],["Monaco","Europe/Monaco","MC"],["Mongolia","Asia/Hovd","MN"],["Mongolia","Asia/Ulaanbaatar","MN"],["Montenegro","Europe/Podgorica","ME"],["Montserrat","America/Montserrat","MS"],["Morocco","Africa/Casablanca","MA"],["Mozambique","Africa/Maputo","MZ"],["Myanmar","Asia/Yangon","MM"],["Namibia","Africa/Windhoek","NA"],["Nauru","Pacific/Nauru","NR"],["Nepal","Asia/Kathmandu","NP"],["Netherlands","Europe/Amsterdam","NL"],["New Caledonia","Pacific/Noumea","NC"],["New Zealand","Pacific/Auckland","NZ"],["New Zealand","Pacific/Chatham","NZ"],["Nicaragua","America/Managua","NI"],["Niger","Africa/Niamey","NE"],["Nigeria","Africa/Lagos","NG"],["Niue","Pacific/Niue","NU"],["Norfolk Island","Pacific/Norfolk","NF"],["North Korea","Asia/Pyongyang","KP"],["North Macedonia","Europe/Skopje","MK"],["Northern Mariana Islands","Pacific/Saipan","MP"],["Norway","Europe/Oslo","NO"],["Oman","Asia/Muscat","OM"],["Pakistan","Asia/Karachi","PK"],["Palau","Pacific/Palau","PW"],["Palestine","Asia/Gaza","PS"],["Palestine","Asia/Hebron","PS"],["Panama","America/Panama","PA"],["Papua New Guinea","Pacific/Bougainville","PG"],["Papua New Guinea","Pacific/Port_Moresby","PG"],["Paraguay","America/Asuncion","PY"],["Peru","America/Lima","PE"],["Philippines","Asia/Manila","PH"],["Pitcairn","Pacific/Pitcairn","PN"],["Poland","Europe/Warsaw","PL"],["Portugal","Atlantic/Azores","PT"],["Portugal","Atlantic/Madeira","PT"],["Portugal","Europe/Lisbon","PT"],["Puerto Rico","America/Puerto_Rico","PR"],["Qatar","Asia/Qatar","QA"],["Romania","Europe/Bucharest","RO"],["Russia","Asia/Anadyr","RU"],["Russia","Asia/Barnaul","RU"],["Russia","Asia/Chita","RU"],["Russia","Asia/Irkutsk","RU"],["Russia","Asia/Kamchatka","RU"],["Russia","Asia/Khandyga","RU"],["Russia","Asia/Krasnoyarsk","RU"],["Russia","Asia/Magadan","RU"],["Russia","Asia/Novokuznetsk","RU"],["Russia","Asia/Novosibirsk","RU"],["Russia","Asia/Omsk","RU"],["Russia","Asia/Sakhalin","RU"],["Russia","Asia/Srednekolymsk","RU"],["Russia","Asia/Tomsk","RU"],["Russia","Asia/Ust-Nera","RU"],["Russia","Asia/Vladivostok","RU"],["Russia","Asia/Yakutsk","RU"],["Russia","Asia/Yekaterinburg","RU"],["Russia","Europe/Astrakhan","RU"],["Russia","Europe/Kaliningrad","RU"],["Russia","Europe/Kirov","RU"],["Russia","Europe/Moscow","RU"],["Russia","Europe/Samara","RU"],["Russia","Europe/Saratov","RU"],["Russia","Europe/Ulyanovsk","RU"],["Russia","Europe/Volgograd","RU"],["Rwanda","Africa/Kigali","RW"],["Réunion","Indian/Reunion","RE"],["Samoa","Pacific/Apia","WS"],["San Marino","Europe/San_Marino","SM"],["Sao Tome & Principe","Africa/Sao_Tome","ST"],["Saudi Arabia","Asia/Riyadh","SA"],["Senegal","Africa/Dakar","SN"],["Serbia","Europe/Belgrade","RS"],["Seychelles","Indian/Mahe","SC"],["Sierra Leone","Africa/Freetown","SL"],["Singapore","Asia/Singapore","SG"],["Slovakia","Europe/Bratislava","SK"],["Slovenia","Europe/Ljubljana","SI"],["Solomon Islands","Pacific/Guadalcanal","SB"],["Somalia","Africa/Mogadishu","SO"],["South Africa","Africa/Johannesburg","ZA"],["South Georgia & the South Sandwich Islands","Atlantic/South_Georgia","GS"],["South Korea","Asia/Seoul","KR"],["South Sudan","Africa/Juba","SS"],["Spain","Africa/Ceuta","ES"],["Spain","Atlantic/Canary","ES"],["Spain","Europe/Madrid","ES"],["Sri Lanka","Asia/Colombo","LK"],["St Barthelemy","America/St_Barthelemy","BL"],["St Helena","Atlantic/St_Helena","SH"],["St Kitts & Nevis","America/St_Kitts","KN"],["St Lucia","America/St_Lucia","LC"],["St Maarten (Dutch)","America/Lower_Princes","SX"],["St Martin (French)","America/Marigot","MF"],["St Pierre & Miquelon","America/Miquelon","PM"],["St Vincent","America/St_Vincent","VC"],["Sudan","Africa/Khartoum","SD"],["Suriname","America/Paramaribo","SR"],["Svalbard & Jan Mayen","Arctic/Longyearbyen","SJ"],["Sweden","Europe/Stockholm","SE"],["Switzerland","Europe/Zurich","CH"],["Syria","Asia/Damascus","SY"],["Taiwan","Asia/Taipei","TW"],["Tajikistan","Asia/Dushanbe","TJ"],["Tanzania","Africa/Dar_es_Salaam","TZ"],["Thailand","Asia/Bangkok","TH"],["Togo","Africa/Lome","TG"],["Tokelau","Pacific/Fakaofo","TK"],["Tonga","Pacific/Tongatapu","TO"],["Trinidad & Tobago","America/Port_of_Spain","TT"],["Tunisia","Africa/Tunis","TN"],["Turkey","Europe/Istanbul","TR"],["Turkmenistan","Asia/Ashgabat","TM"],["Turks & Caicos Is","America/Grand_Turk","TC"],["Tuvalu","Pacific/Funafuti","TV"],["US minor outlying islands","Pacific/Midway","UM"],["US minor outlying islands","Pacific/Wake","UM"],["Uganda","Africa/Kampala","UG"],["Ukraine","Europe/Kyiv","UA"],["Ukraine","Europe/Simferopol","UA"],["United Arab Emirates","Asia/Dubai","AE"],["United Kingdom","Europe/London","GB"],["United States","America/Adak","US"],["United States","America/Anchorage","US"],["United States","America/Boise","US"],["United States","America/Chicago","US"],["United States","America/Denver","US"],["United States","America/Detroit","US"],["United States","America/Indiana/Indianapolis","US"],["United States","America/Indiana/Knox","US"],["United States","America/Indiana/Marengo","US"],["United States","America/Indiana/Petersburg","US"],["United States","America/Indiana/Tell_City","US"],["United States","America/Indiana/Vevay","US"],["United States","America/Indiana/Vincennes","US"],["United States","America/Indiana/Winamac","US"],["United States","America/Juneau","US"],["United States","America/Kentucky/Louisville","US"],["United States","America/Kentucky/Monticello","US"],["United States","America/Los_Angeles","US"],["United States","America/Menominee","US"],["United States","America/Metlakatla","US"],["United States","America/New_York","US"],["United States","America/Nome","US"],["United States","America/North_Dakota/Beulah","US"],["United States","America/North_Dakota/Center","US"],["United States","America/North_Dakota/New_Salem","US"],["United States","America/Phoenix","US"],["United States","America/Sitka","US"],["United States","America/Yakutat","US"],["United States","Pacific/Honolulu","US"],["Uruguay","America/Montevideo","UY"],["Uzbekistan","Asia/Samarkand","UZ"],["Uzbekistan","Asia/Tashkent","UZ"],["Vanuatu","Pacific/Efate","VU"],["Vatican City","Europe/Vatican","VA"],["Venezuela","America/Caracas","VE"],["Vietnam","Asia/Ho_Chi_Minh","VN"],["Virgin Islands (UK)","America/Tortola","VG"],["Virgin Islands (US)","America/St_Thomas","VI"],["Wallis & Futuna","Pacific/Wallis","WF"],["Western Sahara","Africa/El_Aaiun","EH"],["Yemen","Asia/Aden","YE"],["Zambia","Africa/Lusaka","ZM"],["Zimbabwe","Africa/Harare","ZW"],["Åland Islands","Europe/Mariehamn","AX"]];
+// Abbreviations are fixed UTC offsets (minutes). Third value: a city used to warn about daylight saving.
+const ABBR=`UTC|Coordinated Universal Time|0
+GMT|Greenwich Mean Time|0
+WET|Western European|0|Europe/Lisbon
+WEST|Western European Summer|60|Europe/Lisbon
+BST|British Summer Time|60|Europe/London
+BST|Bangladesh Standard|360
+CET|Central European Standard|60|Europe/Paris
+CEST|Central European Summer|120|Europe/Paris
+EET|Eastern European Standard|120|Europe/Athens
+EEST|Eastern European Summer|180|Europe/Athens
+IST|India Standard|330
+IST|Irish Standard (summer)|60|Europe/Dublin
+IST|Israel Standard|120|Asia/Jerusalem
+MSK|Moscow|180
+TRT|Turkey|180
+AST|Arabia Standard|180
+AST|Atlantic Standard|-240|America/Halifax
+ADT|Atlantic Daylight|-180|America/Halifax
+IRST|Iran Standard|210
+GST|Gulf Standard|240
+GST|South Georgia|-120
+GET|Georgia|240
+AZT|Azerbaijan|240
+AMT|Armenia|240
+AMT|Amazon|-240
+MUT|Mauritius|240
+SCT|Seychelles|240
+AFT|Afghanistan|270
+PKT|Pakistan|300
+UZT|Uzbekistan|300
+NPT|Nepal|345
+BTT|Bhutan|360
+MMT|Myanmar|390
+ICT|Indochina|420
+WIB|Western Indonesia|420
+WITA|Central Indonesia|480
+WIT|Eastern Indonesia|540
+HKT|Hong Kong|480
+SGT|Singapore|480
+MYT|Malaysia|480
+PHT|Philippines|480
+AWST|Australian Western Standard|480
+JST|Japan Standard|540
+KST|Korea Standard|540
+ACST|Australian Central Standard|570|Australia/Adelaide
+ACDT|Australian Central Daylight|630|Australia/Adelaide
+AEST|Australian Eastern Standard|600|Australia/Sydney
+AEDT|Australian Eastern Daylight|660|Australia/Sydney
+ChST|Chamorro (Guam)|600
+NZST|New Zealand Standard|720|Pacific/Auckland
+NZDT|New Zealand Daylight|780|Pacific/Auckland
+FJT|Fiji|720
+TOT|Tonga|780
+LINT|Line Islands|840
+AoE|Anywhere on Earth|-720
+NST|Newfoundland Standard|-210|America/St_Johns
+NDT|Newfoundland Daylight|-150|America/St_Johns
+BRT|Brasília|-180
+ART|Argentina|-180
+UYT|Uruguay|-180
+CLT|Chile Standard|-240|America/Santiago
+CLST|Chile Summer|-180|America/Santiago
+VET|Venezuela|-240
+EST|US Eastern Standard|-300|America/New_York
+EDT|US Eastern Daylight|-240|America/New_York
+COT|Colombia|-300
+PET|Peru|-300
+CST|US Central Standard|-360|America/Chicago
+CST|China Standard|480
+CDT|US Central Daylight|-300|America/Chicago
+CST|Cuba Standard|-300|America/Havana
+CDT|Cuba Daylight|-240|America/Havana
+MST|US Mountain Standard|-420|America/Denver
+MDT|US Mountain Daylight|-360|America/Denver
+PST|US Pacific Standard|-480|America/Los_Angeles
+PST|Philippine Standard|480
+PDT|US Pacific Daylight|-420|America/Los_Angeles
+AKST|Alaska Standard|-540|America/Anchorage
+AKDT|Alaska Daylight|-480|America/Anchorage
+HST|Hawaii Standard|-600
+SST|Samoa Standard|-660
+WAT|West Africa|60
+CAT|Central Africa|120
+SAST|South Africa Standard|120
+EAT|East Africa|180`.split('\n').map(l=>l.split('|'));
+const REGIONAL=[['ET','US Eastern','America/New_York'],['CT','US Central','America/Chicago'],['MT','US Mountain','America/Denver'],['PT','US Pacific','America/Los_Angeles'],['AKT','Alaska','America/Anchorage'],['AT','Atlantic Canada','America/Halifax'],['UK','UK time','Europe/London'],['CE','Central European time','Europe/Paris'],['EE','Eastern European time','Europe/Athens'],['AET','Australian Eastern','Australia/Sydney'],['ACT','Australian Central','Australia/Adelaide'],['NZT','New Zealand time','Pacific/Auckland']];
+const ALIAS={US:'usa america',GB:'uk britain england scotland wales',AE:'uae emirates abu dhabi',SA:'ksa riyadh',IN:'mumbai delhi bangalore',CN:'beijing',NL:'holland',CZ:'czech republic',MM:'burma',TR:'turkiye',CI:'ivory coast',CA:'ottawa',BR:'brasilia rio'};
+
+const cache={};
+function fmt(zone,opts){const k=zone+JSON.stringify(opts);return cache[k]||(cache[k]=new Intl.DateTimeFormat('en-US',{timeZone:zone,...opts}))}
+function zoneOffset(zone,now){
+  const p={};
+  for(const x of fmt(zone,{hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'}).formatToParts(now))p[x.type]=+x.value;
+  return Math.round((Date.UTC(p.year,p.month-1,p.day,p.hour%24,p.minute,p.second)-now.getTime())/60000);
+}
+const supported=z=>{try{fmt(z,{});return true}catch(e){return false}};
+const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const hm=m=>{const a=Math.abs(m);return Math.floor(a/60)+'h'+(a%60?' '+a%60+'m':'')};
+const utc=m=>'UTC'+(m<0?'−':'+')+hm(m);
+
+const ITEMS=[];
+for(const [a,n,o,ref] of ABBR)ITEMS.push({group:'Abbreviations (fixed offset)',id:'a:'+a+':'+o,label:`${a}: ${n} (${utc(+o)})`,short:a,fixed:+o,ref,key:a+' '+n});
+for(const [a,n,zone] of REGIONAL)ITEMS.push({group:'Regional time (adjusts for daylight saving)',id:'r:'+a,label:`${n} (${a})`,short:n,zone,key:a+' '+n});
+const count={};for(const c of COUNTRIES)count[c[2]]=(count[c[2]]||0)+1;
+for(const [name,zone,code] of COUNTRIES){
+  if(!supported(zone))continue;
+  const city=zone.split('/').pop().replace(/_/g,' ');
+  ITEMS.push({group:'Countries and cities',id:'c:'+code+':'+zone,label:count[code]>1||plain(city)!==plain(name)?`${name} (${city})`:name,short:count[code]>1?city:name,zone,key:`${name} ${city} ${ALIAS[code]||''}`});
+}
+const byId=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+function matches(q){
+  q=plain(q.trim());
+  const starts=i=>(' '+plain(i.key).replace(/[()-]/g,' ')).includes(' '+q);
+  const exact=ITEMS.filter(i=>plain(i.key.split(' ')[0])===q&&i.id[0]!=='c');
+  return [...exact,...ITEMS.filter(i=>!exact.includes(i)&&starts(i))];
+}
+
+const picked=['c:US:America/New_York','c:JP:Asia/Tokyo'];
+const $=id=>document.getElementById(id);
+$('grid').innerHTML=['ORIGIN REALM','DESTINATION REALM'].map((t,n)=>`<section class="card"><h2>${t}</h2>
+<input id="q${n}" type="search" placeholder="Search country, city or PST…" aria-label="Search ${t}" autocomplete="off">
+<select id="s${n}" aria-label="${t}"></select>
+<div class="time" id="t${n}"></div><div class="date" id="d${n}"></div><div class="off" id="o${n}"></div><p class="note" id="w${n}" hidden></p></section>`).join('');
+
+function fill(n){
+  const q=$('q'+n).value.trim(),sel=$('s'+n),list=q?matches(q):ITEMS;
+  sel.textContent='';
+  if(q){const o=new Option(list.length?`${list.length} match${list.length>1?'es':''}, choose one`:'No matches, try another spelling','');o.disabled=true;sel.add(o)}
+  let g,name;
+  for(const i of list){
+    if(i.group!==name){name=i.group;g=document.createElement('optgroup');g.label=name;sel.append(g)}
+    g.append(new Option(i.label,i.id));
+  }
+  sel.value=q?'':picked[n];
+}
+function choose(n,id){picked[n]=id;$('q'+n).value='';fill(n);update()}
+
+function update(){
+  const now=new Date(),offs=[];
+  picked.forEach((id,n)=>{
+    const i=byId[id],off=i.zone?zoneOffset(i.zone,now):i.fixed,shifted=new Date(now.getTime()+off*60000);
+    offs[n]=off;
+    $('t'+n).textContent=fmt('UTC',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).format(shifted);
+    $('d'+n).textContent=fmt('UTC',{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(shifted);
+    $('o'+n).textContent=utc(off);
+    const local=i.ref?zoneOffset(i.ref,now):off,w=$('w'+n);
+    w.hidden=local===off;
+    if(!w.hidden)w.textContent=`${i.ref.split('/').pop().replace(/_/g,' ')} is on ${utc(local)} today, not ${i.short}. For local time there, pick the city.`;
+  });
+  const d=offs[1]-offs[0],a=byId[picked[0]].short,b=byId[picked[1]].short;
+  $('diff').textContent=hm(d);
+  $('words').textContent=d?`${b} is ${hm(d)} ${d>0?'ahead of':'behind'} ${a}`:`${a} and ${b} show the same time`;
+}
+[0,1].forEach(n=>{
+  fill(n);
+  $('q'+n).addEventListener('input',()=>{fill(n);update()});
+  $('q'+n).addEventListener('keydown',e=>{if(e.key==='Enter'){const m=matches(e.target.value);if(e.target.value.trim()&&m.length)choose(n,m[0].id)}});
+  $('s'+n).addEventListener('change',e=>choose(n,e.target.value));
+});
+update();
+setInterval(update,1000);
+</script>
+</body>
+</html>
